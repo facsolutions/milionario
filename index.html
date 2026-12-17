@@ -422,12 +422,15 @@ function irPara(t){
 let AC=null;
 function audio(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; AC=new C(); } if(AC.state==='suspended') AC.resume(); return AC; }
 let SOM=null, carregando=false;
+const BYTES=fetch('venda.m4a').then(r=>r.arrayBuffer()).catch(()=>null); // baixa o som assim que o app abre
+const AUD=new Audio('venda.m4a'); AUD.preload='auto';
 function carregaSom(ac){ if(SOM||carregando) return; carregando=true;
-  fetch('venda.m4a').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,err)=>ac.decodeAudioData(b,ok,err))).then(buf=>{SOM=buf;}).catch(()=>{carregando=false;}); }
+  BYTES.then(b=>b?new Promise((ok,err)=>ac.decodeAudioData(b.slice(0),ok,err)):null).then(buf=>{ if(buf) SOM=buf; else carregando=false; }).catch(()=>{carregando=false;}); }
 function somDinheiro(){
   const ac=audio(); if(!ac) return;
   if(SOM){ const src=ac.createBufferSource(), g=ac.createGain(); g.gain.value=1; src.buffer=SOM; src.connect(g); g.connect(ac.destination); src.start(); return; }
-  carregaSom(ac); somReserva();
+  carregaSom(ac);
+  try{ AUD.currentTime=0; const pr=AUD.play(); if(pr) pr.catch(somReserva); }catch(e){ somReserva(); }
 }
 function somReserva(){
   const ac=audio(); if(!ac) return;
